@@ -314,6 +314,124 @@ export function ClockIcon({ size = 20, className }: { size?: number; className?:
   )
 }
 
+/** Lucide dumbbell — 健身分頁。 */
+export function DumbbellIcon({ size = 20, className }: { size?: number; className?: string }) {
+  return (
+    <Svg size={size} className={className}>
+      <path d="M6.5 6.5h11" />
+      <path d="M6.5 17.5h11" />
+      <path d="M4 9.5v5" />
+      <path d="M20 9.5v5" />
+      <path d="M2 10.5v3" />
+      <path d="M22 10.5v3" />
+    </Svg>
+  )
+}
+
+export function ChevronLeftIcon({ size = 18, className }: { size?: number; className?: string }) {
+  return (
+    <Svg size={size} className={className}>
+      <path d="m15 18-6-6 6-6" />
+    </Svg>
+  )
+}
+
+export function PlayIcon({ size = 18, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+      <path d="M7 5v14l11-7z" />
+    </svg>
+  )
+}
+
+export function PauseIcon({ size = 18, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+      <rect x="6" y="5" width="4.5" height="14" rx="1" />
+      <rect x="13.5" y="5" width="4.5" height="14" rx="1" />
+    </svg>
+  )
+}
+
+export function VolumeOffIcon({ size = 18, className }: { size?: number; className?: string }) {
+  return (
+    <Svg size={size} className={className}>
+      <path d="M11 5 6 9H2v6h4l5 4z" />
+      <path d="m22 9-6 6" />
+      <path d="m16 9 6 6" />
+    </Svg>
+  )
+}
+
+export function WrenchIcon({ size = 15, className }: { size?: number; className?: string }) {
+  return (
+    <Svg size={size} className={className}>
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z" />
+    </Svg>
+  )
+}
+
+export function InfoIcon({ size = 15, className }: { size?: number; className?: string }) {
+  return (
+    <Svg size={size} className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
+    </Svg>
+  )
+}
+
+export function TrophyIcon({ size = 30, className }: { size?: number; className?: string }) {
+  return (
+    <Svg size={size} className={className}>
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+      <path d="M4 22h16" />
+      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+      <path d="M18 2H6v7a6 6 0 0 0 12 0Z" />
+    </Svg>
+  )
+}
+
+export function WindIcon({ size = 15, className }: { size?: number; className?: string }) {
+  return (
+    <Svg size={size} className={className}>
+      <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+      <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+      <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+    </Svg>
+  )
+}
+
+export function CalendarIcon({ size = 15, className }: { size?: number; className?: string }) {
+  return (
+    <Svg size={size} className={className}>
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4" />
+      <path d="M8 2v4" />
+      <path d="M3 10h18" />
+    </Svg>
+  )
+}
+
+export function SearchIcon({ size = 17, className }: { size?: number; className?: string }) {
+  return (
+    <Svg size={size} className={className}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </Svg>
+  )
+}
+
+export function MinusIcon({ size = 18, className }: { size?: number; className?: string }) {
+  return (
+    <Svg size={size} className={className}>
+      <path d="M5 12h14" />
+    </Svg>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // 專業圖示庫 — Warm Obsidian Liquid Glass（2026-11-24，Kong 要求換走手寫剪影）。
 // 九宮格＋運動圖示全部改用 @phosphor-icons/react（weight="fill" 實心）

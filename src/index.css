@@ -228,3 +228,67 @@ button {
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }
+
+/* ---- Fitness tab helpers (ported from calomei-fitness-prototype) ---- */
+.glass-inset-teal {
+  background: rgba(20, 184, 166, 0.1);
+  border: 1px solid rgba(20, 184, 166, 0.24);
+  border-radius: 1rem;
+}
+
+.glass-inset-amber {
+  background: rgba(255, 159, 10, 0.1);
+  border: 1px solid rgba(255, 159, 10, 0.24);
+  border-radius: 1rem;
+}
+
+/* Crisp studio stage for 16:9 MoveKit 3D anatomy videos (GPU-only shimmer). */
+.fitness-media-frame {
+  position: relative;
+  background: #eeede9;
+  overflow: hidden;
+}
+
+.fitness-media-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.58) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  opacity: 0;
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fitness-media-frame.is-loading::after {
+  opacity: 1;
+  animation: fitnessMediaShimmer 1.35s linear infinite;
+}
+
+@keyframes fitnessMediaShimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Timer ring stroke progress (static drop-shadow, only stroke-dashoffset animated). */
+.fitness-ring-progress {
+  transition: stroke-dashoffset 280ms linear;
+  filter: drop-shadow(0 0 8px rgba(255, 159, 10, 0.32));
+}
+
+.fitness-ring-progress.is-teal {
+  filter: drop-shadow(0 0 8px rgba(20, 184, 166, 0.36));
+}
+
+.fitness-ring-progress.is-running {
+  filter: drop-shadow(0 0 12px rgba(255, 159, 10, 0.56));
+}

@@ -17,6 +17,7 @@ import {
   BowlIcon,
   ChefHatIcon,
   ChevronDownIcon,
+  DumbbellIcon,
   HomeIcon,
   PlusIcon,
   ProgressIcon,
@@ -29,10 +30,11 @@ import HomePage from './pages/HomePage'
 import ProgressPage from './pages/ProgressPage'
 import DeficitDetailPage from './pages/DeficitDetailPage'
 import MealPlannerPage from './pages/MealPlannerPage'
+import FitnessPage from './pages/FitnessPage'
 import ExercisePage from './pages/ExercisePage'
 import AddSheet, { type SheetView } from './pages/AddSheet'
 
-type Tab = 'home' | 'meal' | 'progress' | 'settings'
+type Tab = 'home' | 'meal' | 'fitness' | 'progress' | 'settings'
 
 interface ScanFlow {
   mode: 'food' | 'label'
@@ -308,6 +310,8 @@ export default function App() {
                 }}
                 onToast={showToast}
               />
+            ) : tab === 'fitness' ? (
+              <FitnessPage profile={profile} onToast={showToast} />
             ) : tab === 'progress' ? (
               deficitOpen ? (
                 <DeficitDetailPage
@@ -351,6 +355,12 @@ export default function App() {
           onClick={() => goTab('meal')}
         />
         <RailButton
+          active={tab === 'fitness'}
+          label="健身"
+          icon={<DumbbellIcon size={20} />}
+          onClick={() => goTab('fitness')}
+        />
+        <RailButton
           active={tab === 'progress'}
           label="進度"
           icon={<ProgressIcon size={20} />}
@@ -391,6 +401,12 @@ export default function App() {
             onClick={() => goTab('meal')}
           />
           <NavButton
+            active={tab === 'fitness'}
+            label="健身"
+            icon={<DumbbellIcon size={20} />}
+            onClick={() => goTab('fitness')}
+          />
+          <NavButton
             active={tab === 'progress'}
             label="進度"
             icon={<ProgressIcon size={20} />}
@@ -411,7 +427,7 @@ export default function App() {
           exercise page for the same reason (it used to float over their
           lower-right content). Also hidden on the meal-planner tab, where
           the floating grocery CTA sits in the same corner. */}
-      {!currentEntryId && !scanFlow && !deficitOpen && !exerciseOpen && tab !== 'meal' && (
+      {!currentEntryId && !scanFlow && !deficitOpen && !exerciseOpen && tab !== 'meal' && tab !== 'fitness' && (
         <button
           type="button"
           onClick={() => openSheet('menu')}
@@ -470,7 +486,7 @@ function NavButton({
     <button
       type="button"
       onClick={onClick}
-      className={`pressable relative flex min-w-[60px] flex-col items-center gap-0.5 rounded-full px-2.5 py-2 text-[11px] font-bold whitespace-nowrap transition-colors ${
+      className={`pressable relative flex min-w-[54px] flex-col items-center gap-0.5 rounded-full px-2 py-2 text-[11px] font-bold whitespace-nowrap transition-colors ${
         active ? 'text-[#FF9F0A]' : 'text-white/50'
       }`}
     >
