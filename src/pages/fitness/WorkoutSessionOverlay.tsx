@@ -83,6 +83,8 @@ export default function WorkoutSessionOverlay({
   const [workTotal, setWorkTotal] = useState(0)
   const [workRunning, setWorkRunning] = useState(false)
   const [confirmQuit, setConfirmQuit] = useState(false)
+  // 未撳開始之前唔計時，令 calorie 跟時間計得準啲。
+  const [started, setStarted] = useState(false)
   const [summaryRecord, setSummaryRecord] = useState<
     (WorkoutRecord & { allowance: number }) | null
   >(null)
@@ -133,6 +135,8 @@ export default function WorkoutSessionOverlay({
     finishingRef.current = false
     const mapped: SessionExercise[] = plan.exercises.map((ex) => ({
       ...ex,
+      // Kong 通常 4 組起：session 預設最少 4 組，入面可再加減。
+      sets: Math.max(4, ex.sets),
       curWeight: ex.weightKg,
       curReps: ex.reps,
       doneSets: 0,
@@ -150,6 +154,7 @@ export default function WorkoutSessionOverlay({
     setWorkTotal(firstTimed)
     setWorkRunning(false)
     setConfirmQuit(false)
+    setStarted(false)
     setSummaryRecord(null)
   }, [plan])
 
@@ -176,12 +181,12 @@ export default function WorkoutSessionOverlay({
 
   // Elapsed timer.
   useEffect(() => {
-    if (!plan || mode === 'summary') return
+    if (!plan || !started || mode === 'summary') return
     const id = window.setInterval(() => {
       setElapsedSec((prev) => prev + 1)
     }, 1000)
     return () => window.clearInterval(id)
-  }, [plan, mode])
+  }, [plan, started, mode])
 
   const finishSession = useCallback(
     (setsOverride?: number) => {
@@ -347,6 +352,17 @@ export default function WorkoutSessionOverlay({
     )
   }
 
+  function adjustSets(delta: number) {
+    setExercises((prev) =>
+      prev.map((item, i) => {
+        if (i !== exIdx) return item
+        // 唔可以減到少過已完成組數；上限 10 組。
+        const min = Math.max(1, item.doneSets)
+        return { ...item, sets: Math.min(10, Math.max(min, item.sets + delta)) }
+      }),
+    )
+  }
+
   function adjustReps(delta: number) {
     setExercises((prev) =>
       prev.map((item, i) =>
@@ -384,8 +400,39 @@ export default function WorkoutSessionOverlay({
     }
   }
 
+  // 部機有人用：同下一個動作調位，之後返嚟做返呢個。
+  function swapWithNext() {
+    if (exIdx + 1 >= exercises.length) return
+    setWorkRunning(false)
+    setExercises((prev) => {
+      const next = [...prev]
+      ;[next[exIdx], next[exIdx + 1]] = [next[exIdx + 1], next[exIdx]]
+      return next
+    })
+    const nx = exercises[exIdx + 1]
+    setWorkTotal(nx.timedSec ?? 0)
+    setWorkLeft(nx.timedSec ?? 0)
+    setPanelTab('timer')
+  }
+
+  // 部機有人用：將目前動作排到隊尾，最後先做。
+  function moveCurrentToEnd() {
+    if (exIdx + 1 >= exercises.length) return
+    setWorkRunning(false)
+    setExercises((prev) => {
+      const next = [...prev]
+      const [curEx] = next.splice(exIdx, 1)
+      next.push(curEx)
+      return next
+    })
+    const nx = exercises[exIdx + 1]
+    setWorkTotal(nx.timedSec ?? 0)
+    setWorkLeft(nx.timedSec ?? 0)
+    setPanelTab('timer')
+  }
+
   function handleCloseClick() {
-    if (totalSetsDone === 0 && elapsedSec < 15) {
+    if (!started || (totalSetsDone === 0 && elapsedSec < 15)) {
       onClose()
     } else {
       setConfirmQuit(true)
@@ -476,12 +523,36 @@ export default function WorkoutSessionOverlay({
 
   const isLastEx = exIdx === exercises.length - 1
   const isLastSet = cur.doneSets + 1 >= cur.sets
-  const restOffset =
-    RING_CIRCUM *
-    (1 - Math.max(0, Math.min(1, restLeft / Math.max(1, restTotal))))
   const workOffset =
     RING_CIRCUM *
     (1 - Math.max(0, Math.min(1, workLeft / Math.max(1, workTotal))))
+
+  const setsStepper = (
+    <div className="glass-inset flex items-center justify-between gap-2 px-3 py-2">
+      <span className="text-xs font-semibold text-white/60">總組數</span>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="減組數"
+          onClick={() => adjustSets(-1)}
+          className="pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.09] text-white"
+        >
+          <MinusIcon size={16} />
+        </button>
+        <span className="min-w-12 text-center text-lg font-extrabold tracking-tight text-white tabular-nums">
+          {cur.doneSets}/{cur.sets} 組
+        </span>
+        <button
+          type="button"
+          aria-label="加組數"
+          onClick={() => adjustSets(1)}
+          className="pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.09] text-white"
+        >
+          <PlusIcon size={16} />
+        </button>
+      </div>
+    </div>
+  )
 
   return (
     <div
@@ -531,90 +602,7 @@ export default function WorkoutSessionOverlay({
           />
         </div>
 
-        {mode === 'rest' ? (
-          <GlassCard className="flex flex-col items-center gap-3.5 px-4 py-6">
-            <div className="text-sm font-bold text-[#2DD4BF]">組間休息中</div>
-            <div className="relative grid h-[184px] w-[184px] place-items-center">
-              <svg
-                width="184"
-                height="184"
-                viewBox="0 0 184 184"
-                className="-rotate-90"
-                aria-hidden
-              >
-                <circle
-                  cx="92"
-                  cy="92"
-                  r={RING_RADIUS}
-                  fill="none"
-                  stroke="rgba(255,255,255,0.1)"
-                  strokeWidth="11"
-                />
-                <circle
-                  className="fitness-ring-progress is-teal"
-                  cx="92"
-                  cy="92"
-                  r={RING_RADIUS}
-                  fill="none"
-                  stroke="#14B8A6"
-                  strokeWidth="11"
-                  strokeLinecap="round"
-                  strokeDasharray={RING_CIRCUM}
-                  strokeDashoffset={restOffset}
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-                <div className="text-[2.5rem] font-extrabold leading-none tracking-tight text-white tabular-nums">
-                  {formatClock(restLeft)}
-                </div>
-                <div className="text-xs font-semibold text-white/60">
-                  倒數休息
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setRestLeft((prev) => Math.max(5, prev - 15))}
-                className="pressable inline-flex min-h-11 items-center rounded-full border border-white/15 bg-white/[0.08] px-4 text-sm font-bold text-white"
-              >
-                -15 秒
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setRestLeft((prev) => {
-                    const next = prev + 15
-                    setRestTotal((t) => Math.max(t, next))
-                    return next
-                  })
-                }
-                className="pressable inline-flex min-h-11 items-center rounded-full border border-white/15 bg-white/[0.08] px-4 text-sm font-bold text-white"
-              >
-                +15 秒
-              </button>
-            </div>
-
-            <div className="glass-inset w-full px-3.5 py-3 text-left">
-              <strong className="text-sm font-bold text-white">
-                {nextInfo.label}
-              </strong>
-              <div className="mt-1 text-xs leading-relaxed text-white/60">
-                {nextInfo.tip}
-              </div>
-            </div>
-
-            <GlassButton
-              variant="teal"
-              onClick={advanceFromRest}
-              className="pressable min-h-[54px] w-full rounded-2xl text-base"
-            >
-              跳過休息，繼續下一組
-            </GlassButton>
-          </GlassCard>
-        ) : (
-          <GlassCard className="flex flex-col items-center gap-3 px-4 py-4">
+        <GlassCard className="flex flex-col items-center gap-3 px-4 py-4">
             <MoveKitVideo
               slug={cur.slug}
               alt={cur.name}
@@ -741,6 +729,8 @@ export default function WorkoutSessionOverlay({
                   })}
                 </div>
 
+                <div className="w-full">{setsStepper}</div>
+
                 <div className="relative grid h-[184px] w-[184px] place-items-center">
                   <svg
                     width="184"
@@ -836,6 +826,8 @@ export default function WorkoutSessionOverlay({
                   })}
                 </div>
 
+                {setsStepper}
+
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="glass-inset flex min-w-0 flex-col items-center gap-2 px-2 py-3">
                     <span className="text-xs font-semibold text-white/60 whitespace-nowrap">
@@ -895,19 +887,116 @@ export default function WorkoutSessionOverlay({
               </div>
             )}
 
-            <GlassButton
-              variant="amber"
-              onClick={completeCurrentSet}
-              className="pressable inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-base"
-            >
-              <CheckIcon size={18} />
-              <span>
-                {isLastEx && isLastSet
-                  ? '完成最後一組 · 結束訓練'
-                  : `完成第 ${cur.doneSets + 1} 組 · 休息 ${cur.restSec} 秒`}
-              </span>
-            </GlassButton>
-          </GlassCard>
+            {mode === 'rest' && (
+              <div className="glass-inset-teal flex w-full flex-col items-center gap-2 px-3.5 py-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-bold text-[#2DD4BF]">休息中</span>
+                  <span className="text-3xl font-extrabold leading-none tracking-tight text-white tabular-nums">
+                    {formatClock(restLeft)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRestLeft((prev) => Math.max(5, prev - 15))}
+                    className="pressable inline-flex min-h-9 items-center rounded-full border border-white/15 bg-white/[0.08] px-3 text-xs font-bold text-white"
+                  >
+                    -15 秒
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRestLeft((prev) => {
+                        const next = prev + 15
+                        setRestTotal((t) => Math.max(t, next))
+                        return next
+                      })
+                    }
+                    className="pressable inline-flex min-h-9 items-center rounded-full border border-white/15 bg-white/[0.08] px-3 text-xs font-bold text-white"
+                  >
+                    +15 秒
+                  </button>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full w-full origin-left rounded-full bg-[#14B8A6] transition-transform duration-300"
+                    style={{
+                      transform: `scaleX(${Math.max(0, Math.min(1, restLeft / Math.max(1, restTotal))).toFixed(3)})`,
+                    }}
+                  />
+                </div>
+                <div className="text-center text-xs leading-relaxed text-white/60">
+                  <strong className="text-white">{nextInfo.label}</strong>
+                  {' · '}
+                  {nextInfo.tip}
+                </div>
+              </div>
+            )}
+
+            {!started ? (
+              <GlassButton
+                variant="amber"
+                onClick={() => setStarted(true)}
+                className="pressable inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-base"
+              >
+                <PlayIcon size={18} />
+                <span>開始訓練（開始計時）</span>
+              </GlassButton>
+            ) : mode === 'rest' ? (
+              <GlassButton
+                variant="teal"
+                onClick={advanceFromRest}
+                className="pressable inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-base"
+              >
+                <span>
+                  休息中 {formatClock(restLeft)} · 跳過，開始第{' '}
+                  {Math.min(cur.doneSets + 1, cur.sets)} 組
+                </span>
+              </GlassButton>
+            ) : (
+              <GlassButton
+                variant="amber"
+                onClick={completeCurrentSet}
+                className="pressable inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-base"
+              >
+                <CheckIcon size={18} />
+                <span>
+                  {isLastEx && isLastSet
+                    ? '完成最後一組 · 結束訓練'
+                    : `完成第 ${cur.doneSets + 1} 組 · 休息 ${cur.restSec} 秒`}
+                </span>
+              </GlassButton>
+            )}
+        </GlassCard>
+
+        {/* Queue + reorder (machine occupied) */}
+        {exercises.length > 1 && (
+          <div className="glass-inset flex flex-col gap-2 px-3.5 py-3">
+            <div className="text-xs leading-relaxed text-white/60">
+              <span className="font-bold text-white/80">排隊次序：</span>
+              {exercises
+                .map((e, i) =>
+                  i === exIdx ? `【${e.name}】` : e.name,
+                )
+                .join(' → ')}
+            </div>
+            {exIdx + 1 < exercises.length && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={swapWithNext}
+                  className="pressable inline-flex min-h-10 items-center rounded-full border border-[#14B8A6]/45 bg-[#14B8A6]/15 px-3.5 text-xs font-bold text-[#2DD4BF]"
+                >
+                  部機有人用 · 同下一個調位
+                </button>
+                <button
+                  type="button"
+                  onClick={moveCurrentToEnd}
+                  className="pressable inline-flex min-h-10 items-center rounded-full border border-white/15 bg-white/[0.08] px-3.5 text-xs font-bold text-white"
+                >
+                  排到隊尾，最後先做
+                </button>
+              </div>
+            )}
+          </div>
         )}
 
         {/* Footer nav */}

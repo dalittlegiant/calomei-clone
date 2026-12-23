@@ -58,7 +58,7 @@ import WorkoutSessionOverlay, {
   type SessionPlan,
 } from './fitness/WorkoutSessionOverlay'
 
-type SubTab = 'today' | 'browse' | 'log'
+type SubTab = 'today' | 'custom' | 'browse' | 'log'
 type EquipFilter = 'all' | EquipmentType
 
 interface Props {
@@ -98,6 +98,8 @@ export default function FitnessPage({ profile, onToast }: Props) {
     null,
   )
   const [activeSession, setActiveSession] = useState<SessionPlan | null>(null)
+  // 自由組合：動作 id 排隊清單，唔限數量，可重複加同一個動作。
+  const [customQueue, setCustomQueue] = useState<string[]>([])
 
   const countsRow = useLiveQuery(() => db.settings.get('exercise_counts'), [])
   const countsTowardAllowance = parseCounts(countsRow)
@@ -194,6 +196,174 @@ export default function FitnessPage({ profile, onToast }: Props) {
       isRest: false,
       exercises: [ex],
     })
+  }
+
+  function startCustomWorkout() {
+    const list = customQueue
+      .map((id) => FITNESS_EXERCISES.find((e) => e.id === id))
+      .filter((x): x is FitnessExercise => !!x)
+    if (list.length === 0) return
+    const parts = [...new Set(list.map((e) => e.bodyPart))]
+    setActiveSession({
+      title: '自由組合訓練',
+      splitId: state.splitId,
+      dayKey: 'custom',
+      bodyParts: parts,
+      isRest: false,
+      exercises: list,
+    })
+  }
+
+  function renderCustomView() {
+    const queueExercises = customQueue
+      .map((id) => FITNESS_EXERCISES.find((e) => e.id === id))
+      .filter((x): x is FitnessExercise => !!x)
+    return (
+      <div className="flex flex-col gap-4">
+        <GlassCard className="flex flex-col gap-3 p-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-lg font-extrabold text-white">自由組合</h2>
+            <span className="text-xs font-bold text-[#FFB340] tabular-nums">
+              已揀 {queueExercises.length} 個動作
+            </span>
+          </div>
+          <p className="text-sm leading-relaxed text-white/60">
+            任揀動作排隊，唔限數量；同一個動作可以加幾次。操嘅時候部機有人用，可以喺入面調位。
+          </p>
+          {queueExercises.length === 0 ? (
+            <div className="glass-inset px-3.5 py-3 text-sm text-white/60">
+              未揀動作，喺下面撳「＋加入」開始排隊。
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              {queueExercises.map((ex, i) => (
+                <div
+                  key={`${ex.id}-${i}`}
+                  className="glass-inset flex items-center gap-2 px-3 py-2"
+                >
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#FF9F0A]/20 text-xs font-extrabold text-[#FFB340] tabular-nums">
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">
+                    {ex.name}
+                    <span className="ml-1.5 text-xs font-semibold text-white/50">
+                      {BODY_PART_MAP[ex.bodyPart]?.name}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="上移"
+                    disabled={i === 0}
+                    onClick={() =>
+                      setCustomQueue((prev) => {
+                        const next = [...prev]
+                        ;[next[i - 1], next[i]] = [next[i], next[i - 1]]
+                        return next
+                      })
+                    }
+                    className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white disabled:opacity-30"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="下移"
+                    disabled={i === queueExercises.length - 1}
+                    onClick={() =>
+                      setCustomQueue((prev) => {
+                        const next = [...prev]
+                        ;[next[i], next[i + 1]] = [next[i + 1], next[i]]
+                        return next
+                      })
+                    }
+                    className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white disabled:opacity-30"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="移除"
+                    onClick={() =>
+                      setCustomQueue((prev) =>
+                        prev.filter((_, j) => j !== i),
+                      )
+                    }
+                    className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white"
+                  >
+                    <XIcon size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <GlassButton
+              variant="amber"
+              onClick={startCustomWorkout}
+              className="pressable inline-flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-2xl text-base"
+            >
+              <PlayIcon size={16} />
+              <span>
+                {queueExercises.length > 0
+                  ? `開始自由組合（${queueExercises.length} 個動作）`
+                  : '開始自由組合'}
+              </span>
+            </GlassButton>
+            {queueExercises.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setCustomQueue([])}
+                className="pressable inline-flex min-h-[50px] items-center rounded-2xl border border-white/15 bg-white/[0.08] px-4 text-sm font-bold text-white"
+              >
+                清空
+              </button>
+            )}
+          </div>
+        </GlassCard>
+
+        {BODY_PARTS.map((part) => (
+          <GlassCard key={part.id} className="flex flex-col gap-1 p-4">
+            <h3 className="text-base font-extrabold text-white">{part.name}</h3>
+            {FITNESS_EXERCISES.filter((e) => e.bodyPart === part.id).map(
+              (ex) => {
+                const count = customQueue.filter((id) => id === ex.id).length
+                return (
+                  <div
+                    key={ex.id}
+                    className="flex items-center gap-3 py-2"
+                  >
+                    <MoveKitVideo
+                      slug={ex.slug}
+                      alt={ex.name}
+                      variant="thumb"
+                      className="h-[46px] w-[76px] shrink-0 rounded-xl"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-bold text-white">
+                        {ex.name}
+                      </div>
+                      <div className="mt-0.5 truncate text-xs text-white/60">
+                        {ex.equipmentLabel}
+                        {count > 0 ? ` · 已加入 ×${count}` : ''}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCustomQueue((prev) => [...prev, ex.id])
+                      }
+                      className="pressable inline-flex min-h-10 shrink-0 items-center rounded-full border border-[#FF9F0A]/45 bg-[#FF9F0A]/15 px-3.5 text-xs font-bold text-[#FFB340]"
+                    >
+                      ＋加入
+                    </button>
+                  </div>
+                )
+              },
+            )}
+          </GlassCard>
+        ))}
+      </div>
+    )
   }
 
   function pickSplit(nextSplitId: SplitId) {
@@ -1030,13 +1200,14 @@ export default function FitnessPage({ profile, onToast }: Props) {
 
       {/* Sub-view segmented tabs */}
       <div
-        className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-black/30 p-1"
+        className="grid grid-cols-4 gap-1 rounded-2xl border border-white/10 bg-black/30 p-1"
         role="tablist"
         aria-label="健身分頁"
       >
         {(
           [
             { id: 'today', label: '今日推薦' },
+            { id: 'custom', label: '自由組合' },
             { id: 'browse', label: '部位圖鑑' },
             { id: 'log', label: '訓練記錄' },
           ] as const
@@ -1078,9 +1249,11 @@ export default function FitnessPage({ profile, onToast }: Props) {
       >
         {subtab === 'today'
           ? renderTodayView()
-          : subtab === 'browse'
-            ? renderBrowseView()
-            : renderLogView()}
+          : subtab === 'custom'
+            ? renderCustomView()
+            : subtab === 'browse'
+              ? renderBrowseView()
+              : renderLogView()}
       </motion.div>
 
       <ExerciseDetailSheet
