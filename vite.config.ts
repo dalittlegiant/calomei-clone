@@ -39,6 +39,19 @@ export default defineConfig({
         // Cache the app shell + offline food databases so the app works offline.
         // Vision API calls are never cached (NetworkOnly by default).
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
+        runtimeCaching: [
+          {
+            // Fitness demo animations: cache after first view so the
+            // installed PWA shows them moving even offline / on 5G.
+            urlPattern: /\/fitness-(thumbs|stage)\/.*\.webp$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fitness-demos',
+              expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
     }),
   ],

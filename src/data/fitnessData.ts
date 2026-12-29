@@ -355,6 +355,32 @@ export const FITNESS_EXERCISES: FitnessExercise[] = [
     pitfall: "唔好用頸同膊頭頂部聳起去拉，時刻保持耳仔遠離膊頭。"
   },
   {
+    id: "bk-t-row",
+    bodyPart: "back",
+    name: "俯身 T-Bar 划船機",
+    en: "Chest-Supported T-Row Bar",
+    equipment: "machine",
+    equipmentLabel: "健身室器械",
+    slug: "chest-supported-t-bar-row",
+    muscles: "中背肌・背闊肌・後三角肌",
+    sets: 3, reps: 12, restSec: 60, weightKg: 15, timedSec: null,
+    weightHint: "掛片式，新手先加 10 至 15 kg 試力（唔計條桿本身重量）",
+    setupShort: "胸口貼實斜墊，雙腳踩穩踏板，握實兩邊把手",
+    setup: [
+      "先喺前方條桿加片，新手由 10 至 15 kg 開始，兩邊鎖扣扣實。",
+      "企上踏板，俯身將胸口貼實斜墊，雙腳踩穩，膝蓋微曲。",
+      "雙手握實兩邊把手（窄握練中背，闊握練上背同後束），手臂自然伸直。"
+    ],
+    steps: [
+      "沉肩收腹，胸口全程貼實斜墊，唔好離墊借力。",
+      "呼氣用手肘貼住身體兩側向後拉，將把手拉向肚臍／下肋骨位置。",
+      "頂峰停頓 1 秒夾實中背肩胛骨，吸氣慢慢伸直雙手還原。",
+      "放低嗰陣保持控制，唔好俾鐵片直接撞落底。"
+    ],
+    breath: "後拉呼氣 · 還原吸氣",
+    pitfall: "胸口離開斜墊用腰甩係最常見錯誤；重量太重會變成聳肩拉，寧願輕啲夾實背。"
+  },
+  {
     id: "bk-back-ext",
     bodyPart: "back",
     name: "下背伸展機",
